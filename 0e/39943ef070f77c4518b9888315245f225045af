@@ -1,0 +1,53 @@
+.github/assets/banner-hero-dark.svg
+  s_2441a4377d6c0b::t_4ddfa7a29bbb16 1
+.github/assets/banner-hero-light.svg
+  s_2441a4377d6c0b::t_33e4ac101faf7a 1
+.github/assets/diagram-chain-dark.svg
+  s_2441a4377d6c0b::t_19040150762d8f 1
+.github/assets/diagram-chain-light.svg
+  s_2441a4377d6c0b::t_8608b7ffe2098b 1
+.github/assets/section-development-dark.svg
+  s_2441a4377d6c0b::t_9090551a75685b 1
+.github/assets/section-development-light.svg
+  s_2441a4377d6c0b::t_a6b6a20e9dcbcf 1
+.github/assets/section-how-a-request-travels-dark.svg
+  s_2441a4377d6c0b::t_3db7135d5d6359 1
+.github/assets/section-how-a-request-travels-light.svg
+  s_2441a4377d6c0b::t_8573e9e2539c6b 1
+.github/assets/section-license-dark.svg
+  s_2441a4377d6c0b::t_8cbcc05cf8c3bf 1
+.github/assets/section-license-light.svg
+  s_2441a4377d6c0b::t_232a80e11fcf0f 1
+.github/assets/section-limits-dark.svg
+  s_2441a4377d6c0b::t_0687775b76acfd 1
+.github/assets/section-limits-light.svg
+  s_2441a4377d6c0b::t_7a0912f26afe91 1
+.github/assets/section-middlewares-dark.svg
+  s_2441a4377d6c0b::t_ca97df4b6ce81e 1
+.github/assets/section-middlewares-light.svg
+  s_2441a4377d6c0b::t_a9427146ab8b54 1
+.github/assets/section-moving-from-the-original-dark.svg
+  s_2441a4377d6c0b::t_8214f21ded3586 1
+.github/assets/section-moving-from-the-original-light.svg
+  s_2441a4377d6c0b::t_f3e564284c05f6 1
+README.md
+  s_2441a4377d6c0b::t_0062e1269abfa8 1-20,23,25,27-30,32,35,37-40,42,44,46-48,51-57,59-62,64,66-127,130,132,134-137,141
+docs/middlewares.md
+  s_2441a4377d6c0b::t_fe17b670441537 1-354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e39943ef070f77c4518b9888315245f225045af",
+  "prompts": {},
+  "sessions": {
+    "s_2441a4377d6c0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4384f2ab-7f98-4d58-9770-d997de0f0cc5",
+        "model": "unknown"
+      },
+      "human_author": "gtkatakura <gt.katakura@gmail.com>"
+    }
+  }
+}
