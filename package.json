@@ -78,6 +78,9 @@
     "unrun": "^0.2.39",
     "vitest": "^3.2.6"
   },
+  "overrides": {
+    "tinypool": "^2.1.2"
+  },
   "scripts": {
     "prepare": "lefthook install || true",
     "build": "tsdown",
