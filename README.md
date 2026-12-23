@@ -1,324 +1,141 @@
-# ReactRelayNetworkModern (for Relay Modern)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-hero-dark.svg">
+  <img src=".github/assets/banner-hero-light.svg" alt="react-relay-network-modern: middlewares between Relay and your GraphQL server. Auth, retries, batching and caching, in one network layer. TypeScript, Relay 14 or newer, Node.js 18 or newer, ES modules and CommonJS. MIT license." width="100%">
+</picture>
 
-[![npm](https://img.shields.io/npm/v/@nsxbet/react-relay-network-modern.svg)](https://www.npmjs.com/package/@nsxbet/react-relay-network-modern)
-[![CI](https://github.com/NSXBet/react-relay-network-modern/actions/workflows/ci.yml/badge.svg)](https://github.com/NSXBet/react-relay-network-modern/actions/workflows/ci.yml)
-[![semantic-release](https://img.shields.io/badge/%20%20%F0%9F%93%A6%F0%9F%9A%80-semantic--release-e10079.svg)](https://github.com/semantic-release/semantic-release)
-![TypeScript](https://img.shields.io/badge/types-TypeScript-blue.svg)
+<p align="center">
+  <a href="#moving-from-the-original"><b>Moving</b></a>&nbsp;·&nbsp;
+  <a href="#middlewares"><b>Middlewares</b></a>&nbsp;·&nbsp;
+  <a href="#how-a-request-travels">How it works</a>&nbsp;·&nbsp;
+  <a href="#limits">Limits</a>&nbsp;·&nbsp;
+  <a href="#development">Development</a>&nbsp;·&nbsp;
+  <a href="#license">License</a>
+</p>
 
-> `@nsxbet/react-relay-network-modern` is a fork of [`react-relay-network-modern`](https://github.com/relay-tools/react-relay-network-modern) by Pavel Chertorogov (@nodkz), modernized to TypeScript. We are not the owners of the original package.
+# react-relay-network-modern
 
-The `ReactRelayNetworkModern` is a [Network Layer for Relay Modern](https://relay.dev/docs/guides/network-layer/)
-with various middlewares which can manipulate requests/responses on the fly (change auth headers, request url or perform some fallback if request fails), batch several relay request by timeout into one http request, cache queries and server-side rendering.
+A network layer for [Relay Modern](https://relay.dev/docs/guides/network-layer/) with middlewares for auth, retries, batching and caching. This is a TypeScript fork of [`react-relay-network-modern`](https://github.com/relay-tools/react-relay-network-modern), written by Pavel Chertorogov ([@nodkz](https://github.com/nodkz)). NSXBet maintains the fork and does not own the original package.
 
-`ReactRelayNetworkModern` can be used in browser, react-native or node server for rendering. Under the hood this module uses global `fetch` method. So if your client is too old, please import explicitly proper polyfill to your code (eg. `whatwg-fetch`, `node-fetch` or `fetch-everywhere`).
-
-## Install
-
-```bash
-bun add @nsxbet/react-relay-network-modern
-# or
-npm install @nsxbet/react-relay-network-modern
+```sh
+npm install @nsxbet/react-relay-network-modern relay-runtime
 ```
 
-### Builds
+```ts
+import { Environment, RecordSource, Store } from 'relay-runtime';
+import { RelayNetworkLayer, urlMiddleware, authMiddleware } from '@nsxbet/react-relay-network-modern';
 
-This package ships ES modules and CommonJS builds with TypeScript declarations, resolved
-automatically through the package `exports` field. No `core-js`/`regenerator-runtime` polyfills
-are bundled — it targets modern runtimes and relies on the global `fetch`.
+const network = new RelayNetworkLayer([
+  urlMiddleware({ url: '/graphql' }),
+  authMiddleware({ token: () => localStorage.getItem('jwt') ?? '' }),
+]);
 
-```js
-import { RelayNetworkLayer } from '@nsxbet/react-relay-network-modern';
+export const environment = new Environment({ network, store: new Store(new RecordSource()) });
 ```
+
+It uses the global `fetch`, in a browser, React Native or Node. On a runtime without `fetch`, load a polyfill first.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/section-moving-from-the-original-dark.svg">
+  <img src=".github/assets/section-moving-from-the-original-light.svg" alt="Moving from the original: react-relay-network-modern / what changes in this fork" width="100%">
+</picture>
+
+## Moving from the original
+
+Install the new name, remove the old one and change the imports:
+
+```diff
+-import { RelayNetworkLayer } from 'react-relay-network-modern';
++import { RelayNetworkLayer } from '@nsxbet/react-relay-network-modern';
+```
+
+| In this fork | What it means for you |
+| --- | --- |
+| Needs `relay-runtime` 14 or newer and Node.js 18 or newer | Upgrade those first |
+| Written in TypeScript | The types come with the package. No Flow types |
+| ES modules and CommonJS, through `exports` | `import` and `require` work. Import from the package name, not from a file inside it |
+| No `core-js` or `regenerator-runtime` | Add polyfills yourself for old runtimes |
+| `legacyBatchMiddleware` is not here | Use `batchMiddleware` |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/section-middlewares-dark.svg">
+  <img src=".github/assets/section-middlewares-light.svg" alt="Middlewares: react-relay-network-modern / pick what you need" width="100%">
+</picture>
 
 ## Middlewares
 
-### Built-in middlewares
+| Middleware | What it does |
+| --- | --- |
+| [`urlMiddleware`](docs/middlewares.md#urlmiddleware) | Sets the URL, headers and `fetch` options |
+| [`authMiddleware`](docs/middlewares.md#authmiddleware) | Adds a token and refreshes it after a `401` |
+| [`batchMiddleware`](docs/middlewares.md#batchmiddleware) | Sends the requests of a short window as one |
+| [`retryMiddleware`](docs/middlewares.md#retrymiddleware) | Retries on network errors, timeouts and failed statuses |
+| [`cacheMiddleware`](docs/middlewares.md#cachemiddleware) | Caches query responses in memory |
+| [`uploadMiddleware`](docs/middlewares.md#uploadmiddleware) | Sends files as a multipart request |
+| [`persistedQueriesMiddleware`](docs/middlewares.md#persistedqueriesmiddleware) | Sends a query id in place of the query text |
+| [`progressMiddleware`](docs/middlewares.md#progressmiddleware) | Reports download progress |
+| [`loggerMiddleware`](docs/middlewares.md#loggermiddleware-perfmiddleware-and-errormiddleware) | Logs requests and responses |
+| [`perfMiddleware`](docs/middlewares.md#loggermiddleware-perfmiddleware-and-errormiddleware) | Logs the time of each request |
+| [`errorMiddleware`](docs/middlewares.md#loggermiddleware-perfmiddleware-and-errormiddleware) | Prints GraphQL errors |
 
-- **your custom inline middleware** - [see example](https://github.com/NSXBet/react-relay-network-modern#example-of-injecting-networklayer-with-middlewares-on-the-client-side) below where added `credentials` and `headers` to the `fetch` method.
-  - `next => req => { /* your modification of 'req' object */ return next(req); }`
-- **urlMiddleware** - for manipulating fetch `url` on fly via thunk.
-  - `url` - string for single request. Can be Promise or function(req). (default: `/graphql`).
-  - `method` - string, for request method type (default: `POST`)
-  - headers - Object with headers for fetch. Can be Promise or function(req).
-  - credentials - string, setting for fetch method, eg. 'same-origin' (default: empty).
-  - also you may provide `mode`, `cache`, `redirect` options for fetch method, for details see [fetch spec](https://fetch.spec.whatwg.org/#requests).
-- **cacheMiddleware** - for caching same queries you may use this middleware. It will skip (do not cache) mutations and FormData requests.
-  - `size` - max number of request in cache, least-recently _updated_ entries purged first (default: `100`).
-  - `ttl` - number in milliseconds, how long records stay valid in cache (default: `900000`, 15 minutes).
-  - `onInit` - function(cache) which will be called once when cache is created. As first argument you receive `QueryResponseCache` instance from `relay-runtime`.
-  - `allowMutations` - allow to cache Mutation requests (default: `false`)
-  - `allowFormData` - allow to cache FormData requests (default: `false`)
-  - `clearOnMutation` - clear the cache on any Mutation (default: `false`)
-  - `cacheErrors` - cache responses with errors (default: `false`)
-  - `updateTTLOnGet` - refresh cache ttl on queries on successful cache get (default: `false`)
-- **authMiddleware** - for adding auth token, and refreshing it if gets 401 response from server.
-  - `token` - string which returns token. Can be function(req) or Promise. If function is provided, then it will be called for every request (so you may change tokens on fly).
-  - `tokenRefreshPromise`: - function(req, res) which must return promise or regular value with a new token. This function is called when server returns 401 status code. After receiving a new token, middleware re-run query to the server seamlessly for Relay.
-  - `allowEmptyToken` - allow made a request without Authorization header if token is empty (default: `false`).
-  - `prefix` - prefix before token (default: `'Bearer '`).
-  - `header` - name of the HTTP header to pass the token in (default: `'Authorization'`).
-  - If you use `auth` middleware with `retry`, `retry` must be used before `auth`. Eg. if token expired when retries apply, then `retry` can call `auth` middleware again.
-- **retryMiddleware** - for request retry if the initial request fails.
-  - `fetchTimeout` - number in milliseconds that defines in how much time will request timeout after it has been sent to the server again (default: `15000`). Or it may be a function `(attempt: number) => number` which returns a timeout in milliseconds (`attempt` starts from 0).
-  - `retryDelays` - array of millisecond that defines the values on which retries are based on (default: `[1000, 3000]`). Or it may be a function `(attempt: number) => number | false` which returns a timeout in milliseconds for retry or false for disabling retry (`attempt` starts from 0).
-  - `statusCodes` - array of response status codes which will fire up retryMiddleware. Or it may be a function `(statusCode: number, req, res) => boolean` which makes retry if returned true. (default: `status < 200 or status > 300`).
-  - `beforeRetry` - function(meta: { forceRetry: Function, abort: Function, delay: number, attempt: number, lastError: ?Error, req: RelayRequest }) called before every retry attempt. You get one argument with following properties:
-    - `forceRetry()` - for proceeding request immediately
-    - `abort(abortMsg: string)` - for aborting retry request. (Default abort message is: `"Aborted in beforeRetry() callback"`)
-    - `attempt` - number of the attemp (starts from 1)
-    - `delay` - number of milliseconds when next retry will be called
-    - `lastError` - will keep Error from previous request
-    - `req` - retriable Request object
-  - `allowMutations` - by default retries disabled for mutations, you may allow process retries for them passing `true`. (default: `false`)
-  - `allowFormData` - by default retries disabled for file Uploads, you may enable it passing `true` (default: `false`)
-  - `forceRetry` - deprecated, use `beforeRetry` instead (default: `false`).
-- **batchMiddleware** - gather some period of time relay-requests and sends it as one http-request. You server must support batch request and return results in the same order they were requested. [See how to setup your server.](https://github.com/NSXBet/react-relay-network-modern#example-how-to-enable-batching)
-  - `batchUrl` - string. Url of the server endpoint for batch request execution. Can be function(requestList) or Promise. (default: `/graphql/batch`)
-  - `batchTimeout` - integer in milliseconds, period of time for gathering multiple requests before sending them to the server. Will delay sending of the requests on specified in this option period of time, so be careful and keep this value small. (default: `0`)
-  - `maxBatchSize` - integer representing maximum size of request to be sent in a single batch. Once a request hits the provided size in length a new batch request is ran. Actual for hardcoded limit in 100kb per request in [express-graphql](https://github.com/graphql/express-graphql/blob/master/src/parseBody.js#L112) module. (default: `102400` characters, roughly 100kb for 1-byte characters or 200kb for 2-byte characters)
-  - `allowMutations` - by default batching disabled for mutations, you may enable it passing `true` (default: `false`)
-  - `method` - string, for request method type (default: `POST`)
-  - `headers` - Object with headers for fetch. Can be Promise or function(req).
-  - `credentials` - string, setting for fetch method, eg. 'same-origin' (default: empty).
-  - also you may provide `mode`, `cache`, `redirect` options for fetch method, for details see [fetch spec](https://fetch.spec.whatwg.org/#requests).
-- **loggerMiddleware** - for logging requests and responses.
-  - `logger` - log function (default: `console.log.bind(console, '[RELAY-NETWORK]')`)
-  - An example of req/res output in console: <img width="968" alt="screen shot 2017-11-19 at 23 05 19" src="https://user-images.githubusercontent.com/1946920/33159466-557517e0-d03d-11e7-9711-ebdfe6e789c8.png">
-- **perfMiddleware** - simple time measure for network request.
-  - `logger` - log function (default: `console.log.bind(console, '[RELAY-NETWORK]')`)
-- **errorMiddleware** - display `errors` data to console from graphql response. If you want see stackTrace for errors, you should provide `formatError` to `express-graphql` (see example below where `graphqlServer` accept `formatError` function).
-  - `logger` - log function (default: `console.error.bind(console)`)
-  - `prefix` - prefix message (default: `[RELAY-NETWORK] GRAPHQL SERVER ERROR:`)
-- **progressMiddleware** - enable onProgress callback for modern browsers with support for Stream API.
-  - `onProgress` - on progress callback function (`function(bytesCurrent: number, bytesTotal: number | null) => void`, total size will be null if size header is not set)
-  - `sizeHeader` - response header with total size of response (default: `Content-Length`, useful when `Transfer-Encoding: chunked` is set)
-- **uploadMiddleware** - extracts [`File`](https://developer.mozilla.org/docs/web/api/file), [`Blob`](https://developer.mozilla.org/docs/web/api/blob) and [`ReactNativeFile`](#class-reactnativefile) instances from query variables to be consumed with [graphql-upload](https://github.com/jaydenseric/graphql-upload)
+A middleware is a function, so you can [write your own](docs/middlewares.md#your-own-middleware). `graphqlBatchHTTPWrapper` gives an Express server the [batch endpoint](docs/middlewares.md#the-server-side).
 
-### Standalone package middlewares
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/section-how-a-request-travels-dark.svg">
+  <img src=".github/assets/section-how-a-request-travels-light.svg" alt="How a request travels: react-relay-network-modern / the order of the array" width="100%">
+</picture>
 
-- [**react-relay-network-modern-ssr**](https://github.com/relay-tools/react-relay-network-modern-ssr) - client/server middleware for server-side rendering (SSR). On server side it makes requests directly via `graphql-js` and your `schema`, cache payloads and serialize them for putting to HTML. On client side it loads provided payloads and renders them in sync mode without visible flashes and loaders.
+## How a request travels
 
-### Example of injecting NetworkLayer with middlewares on the **client side**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/diagram-chain-dark.svg">
+  <img src=".github/assets/diagram-chain-light.svg" alt="After the batch, requests travel as one. Two queries of Relay each pass through the middlewares placed before batchMiddleware, such as cache and url. batchMiddleware joins them. The middlewares placed after it, such as retry and auth, see one batch, which goes to the server with fetch as one HTTP request. The response travels back the same way, in the reverse order." width="100%">
+</picture>
 
-```js
-import { Environment, RecordSource, Store } from 'relay-runtime';
-import {
-  RelayNetworkLayer,
-  urlMiddleware,
-  batchMiddleware,
-  loggerMiddleware,
-  errorMiddleware,
-  perfMiddleware,
-  retryMiddleware,
-  authMiddleware,
-  cacheMiddleware,
-  progressMiddleware,
-  uploadMiddleware,
-} from 'react-relay-network-modern';
+The first middleware of the array sees a request first and its response last. `batchMiddleware` changes what the next ones get: one batch in place of several requests. So the [order](docs/middlewares.md#order) matters.
 
-const network = new RelayNetworkLayer(
-  [
-    cacheMiddleware({
-      size: 100, // max 100 requests
-      ttl: 900000, // 15 minutes
-    }),
-    urlMiddleware({
-      url: (req) => Promise.resolve('/graphql'),
-    }),
-    batchMiddleware({
-      batchUrl: (requestList) => Promise.resolve('/graphql/batch'),
-      batchTimeout: 10,
-    }),
-    __DEV__ ? loggerMiddleware() : null,
-    __DEV__ ? errorMiddleware() : null,
-    __DEV__ ? perfMiddleware() : null,
-    retryMiddleware({
-      fetchTimeout: 15000,
-      retryDelays: (attempt) => Math.pow(2, attempt + 4) * 100, // or simple array [3200, 6400, 12800, 25600, 51200, 102400, 204800, 409600],
-      beforeRetry: ({ forceRetry, abort, delay, attempt, lastError, req }) => {
-        if (attempt > 10) abort();
-        window.forceRelayRetry = forceRetry;
-        console.log('call `forceRelayRetry()` for immediately retry! Or wait ' + delay + ' ms.');
-      },
-      statusCodes: [500, 503, 504],
-    }),
-    authMiddleware({
-      token: () => store.get('jwt'),
-      tokenRefreshPromise: (req) => {
-        console.log('[client.js] resolve token refresh', req);
-        return fetch('/jwt/refresh')
-          .then((res) => res.json())
-          .then((json) => {
-            const token = json.token;
-            store.set('jwt', token);
-            return token;
-          })
-          .catch((err) => console.log('[client.js] ERROR can not refresh token', err));
-      },
-    }),
-    progressMiddleware({
-      onProgress: (current, total) => {
-        console.log('Downloaded: ' + current + ' B, total: ' + total + ' B');
-      },
-    }),
-    uploadMiddleware(),
+A response with `errors` or without `data` is an error, unless you pass `{ noThrow: true }` as the second argument.
 
-    // example of the custom inline middleware
-    (next) => async (req) => {
-      req.fetchOpts.method = 'GET'; // change default POST request method to GET
-      req.fetchOpts.headers['X-Request-ID'] = uuid.v4(); // add `X-Request-ID` to request headers
-      req.fetchOpts.credentials = 'same-origin'; // allow to send cookies (sending credentials to same domains)
-      // req.fetchOpts.credentials = 'include'; // allow to send cookies for CORS (sending credentials to other domains)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/section-limits-dark.svg">
+  <img src=".github/assets/section-limits-light.svg" alt="Limits: react-relay-network-modern / read before you ship" width="100%">
+</picture>
 
-      console.log('RelayRequest', req);
+## Limits
 
-      const res = await next(req);
-      console.log('RelayResponse', res);
+- **Headers can be lost in a batch.** Put `authMiddleware` after `batchMiddleware`. The options of `urlMiddleware` do not reach a batch: set them on `batchMiddleware`.
+- **`urlMiddleware` with `headers` replaces all headers.** Put it before the middlewares that add one.
+- **`uploadMiddleware` must come before `batchMiddleware`.** After it, every batch fails.
+- **The cache does not know the user.** Its key is the query and the variables. Empty it on logout.
+- **`cacheMiddleware` sends a failed query twice.**
+- **A retry timeout does not abort the request.** The server can get it twice.
+- **`persistedQueriesMiddleware` can send the full query without a warning.** [Read its limits](docs/middlewares.md#persistedqueriesmiddleware) before you rely on it.
+- **Cancel needs `window.AbortController`.** In plain Node, unsubscribing does not abort the `fetch`.
 
-      return res;
-    },
-  ],
-  opts
-); // as second arg you may pass advanced options for RRNL
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/section-development-dark.svg">
+  <img src=".github/assets/section-development-light.svg" alt="Development: react-relay-network-modern / build and test" width="100%">
+</picture>
 
-const source = new RecordSource();
-const store = new Store(source);
-const environment = new Environment({ network, store });
+## Development
+
+[Mise](https://mise.jdx.dev/) installs the pinned versions of Node.js and Bun:
+
+```sh
+mise install
+bun install
+bun run check
+bun run build
 ```
 
-## Advanced options (2nd argument after middlewares)
+`check` runs Oxlint, `tsc` and the tests with coverage. `build` writes `dist/`. `bun run size` checks the bundle size against the budgets in [`.size-limit.json`](.size-limit.json), after a build.
 
-RelayNetworkLayer may accept additional options:
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/): semantic-release picks the version from them and publishes from `main`, `alpha` and `beta`. Pull requests are welcome, a new middleware included. [`AGENTS.md`](AGENTS.md) describes the layout and the rules.
 
-```js
-const middlewares = []; // array of middlewares
-const options = {}; // optional advanced options
-const network = new RelayNetworkLayer(middlewares, options);
-```
-
-Available options:
-
-- **subscribeFn** - if you use subscriptions in your app, you may provide this function which will be passed to [RelayNetwork](https://github.com/facebook/relay/blob/master/packages/relay-runtime/network/RelayNetwork.js).
-- **noThrow** - **EXPERIMENTAL (May be deprecated in the future)** set true to not throw when an error response is given by the server, and to instead handle errors in your app code.
-
-## Server-side rendering (SSR)
-
-See [react-relay-network-modern-ssr](https://github.com/relay-tools/react-relay-network-modern-ssr) for SSR middleware.
-
-## How middlewares work internally
-
-Middlewares on bottom layer use [fetch](https://github.com/github/fetch) method. So `req` is compliant with a `fetch()` options. And `res` can be obtained via `resPromise.then(res => ...)`, which returned by `fetch()`.
-
-Middleware that needs access to the raw response body from fetch (before it has been consumed) can set `isRawMiddleware = true`, see `progressMiddleware` for example. It is important to note that `response.body` can only be consumed once, so make sure to `clone()` the response first.
-
-Middlewares have 3 phases:
-
-- `setup phase`, which runs only once, when middleware added to the NetworkLayer
-- `capturing phase`, when you may change request object, and pass it down via `next(req)`
-- `bubbling phase`, when you may change response promise, made re-request or pass it up unchanged
-
-Basic skeleton of middleware:
-
-```js
-export default function skeletonMiddleware(opts = {}) {
-  // [SETUP PHASE]: here you can process `opts`, when you create Middleware
-
-  return (next) => async (req) => {
-    // [CAPTURING PHASE]: here you can change `req` object, before it will pass to following middlewares.
-    // ...some code which modify `req`
-
-    const res = await next(req); // pass request to following middleware and get response promise from it
-
-    // [BUBBLING PHASE]: here you may change response of underlying middlewares, via promise syntax
-    // ...some code, which process `req`
-
-    return res; // return response to upper middleware
-  };
-}
-```
-
-Middlewares use LIFO (last in, first out) stack. Or simply put - use `compose` function. So if you pass such middlewares [M1(opts), M2(opts)] to NetworkLayer it will be work such way:
-
-- call setup phase of `M1` with its opts
-- call setup phase of `M2` with its opts
-- for each request
-- call capture phase of `M1`
-- call capture phase of `M2`
-- call `fetch` method
-- call bubbling phase of `M2`
-- call bubbling phase of `M1`
-- chain to `resPromise.then(res => res.json())` and pass this promise for resolving/rejecting Relay requests.
-
-## Batching several requests into one
-
-Joseph Savona [wrote](https://github.com/facebook/relay/issues/1058#issuecomment-213592051): For legacy reasons, Relay splits "plural" root queries into individual queries. In general we want to diff each root value separately, since different fields may be missing for different root values.
-
-Also if you use [react-relay-router](https://github.com/relay-tools/react-router-relay) and have multiple root queries in one route pass, you may notice that default network layer will produce several http requests.
-
-So for avoiding multiple http-requests, the `ReactRelayNetworkModern` is the right way to combine it in single http-request.
-
-### Example how to enable batching
-
-#### ...on server
-
-Firstly, you should prepare **server** to process the batch request:
-
-```js
-import express from 'express';
-import graphqlHTTP from 'express-graphql';
-import { graphqlBatchHTTPWrapper } from 'react-relay-network-modern';
-import bodyParser from 'body-parser';
-import myGraphqlSchema from './graphqlSchema';
-
-const port = 3000;
-const server = express();
-
-// setup standart `graphqlHTTP` express-middleware
-const graphqlServer = graphqlHTTP({
-  schema: myGraphqlSchema,
-  formatError: (error) => ({
-    // better errors for development. `stack` used in `gqErrors` middleware
-    message: error.message,
-    stack: process.env.NODE_ENV === 'development' ? error.stack.split('\n') : null,
-  }),
-});
-
-// declare route for batch query
-server.use('/graphql/batch', bodyParser.json(), graphqlBatchHTTPWrapper(graphqlServer));
-
-// declare standard graphql route
-server.use('/graphql', graphqlServer);
-
-server.listen(port, () => {
-  console.log(`The server is running at http://localhost:${port}/`);
-});
-```
-
-[More complex example](https://github.com/NSXBet/react-relay-network-modern/blob/main/examples/dataLoaderPerBatchRequest.js) of how you can use a single [DataLoader](https://github.com/facebook/dataloader) for all (batched) queries within a one HTTP-request.
-
-If you are on Koa@2, [koa-graphql-batch](https://github.com/mattecapu/koa-graphql-batch) provides the same functionality as `graphqlBatchHTTPWrapper` (see its docs for usage example).
-
-#### ...on client
-
-And right after server side ready to accept batch queries, you may enable batching on the **client**:
-
-```js
-const network = new RelayNetworkLayer([
-  batchMiddleware({
-    batchUrl: '/graphql/batch', // <--- route for batch queries
-  }),
-]);
-```
-
-### How batching works internally
-
-Internally batching in `NetworkLayer` prepare list of queries `[ {query, variables}, ...]` sends it to server. And server returns list of results `[ {data}, ...]`. The server is expected to return the results in the same order as the requests.
-
-## Contribute
-
-I actively welcome pull requests with code and doc fixes.
-Also if you made great middleware and want share it within this module, please feel free to open PR.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/section-license-dark.svg">
+  <img src=".github/assets/section-license-light.svg" alt="License: react-relay-network-modern / MIT" width="100%">
+</picture>
 
 ## License
 
-[MIT](https://github.com/NSXBet/react-relay-network-modern/blob/main/LICENSE.md)
+MIT. Copyright Pavel Chertorogov, the original author, and NSXBet for the changes of this fork. See [LICENSE.md](LICENSE.md).
