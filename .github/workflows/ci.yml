@@ -70,7 +70,7 @@ jobs:
         run: bun run build
       - name: Start Verdaccio
         run: |
-          bun install -g verdaccio
+          bun install -g verdaccio@6.11.4
           mkdir -p verdaccio/storage
           verdaccio --config verdaccio/config.yaml &
           sleep 5
